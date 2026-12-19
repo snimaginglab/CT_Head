@@ -2,7 +2,8 @@
 
 # CHANGELOG
 # v1.1 (2026-12-18, Kevin King + C-L4U / Claude Code): no change to any processing step or threshold.
-#   - image_dir placeholder is now an explicit EDIT-ME path plus a check that the folder exists
+#   - No editing needed: the image folder is the first command-line argument, or the script asks
+#     for it; it stops with a usage message if the folder does not exist.
 #     (the old '#<<...>>' placeholders were not valid bash: '<<' starts a here-document, so an
 #     unedited script failed with a syntax error; two also had typos).
 #   - atlas_dir now defaults to the atlases/ folder next to this script (was a hard-coded
@@ -51,19 +52,27 @@
 
 
 #TO USE:
-# 1. update image_dir with appropriate file directory path
-# 2. open terminal window, execute 'bash ct_segmentation_t24.sh'
+# 1. open a terminal and run:  bash ct_segmentation_t24.sh /path/to/your/CT-images
+#    (or run it with no folder and type the folder when asked)
 
 
 
 #define file structure
 ##########################################################################################################
 #parent directory where nifti images are stored
-image_dir=/path/to/your/CT-images   # <<< EDIT ME: same folder used for ct_preprocess.sh (contains restore/)
-if [ ! -d "$image_dir" ]; then
-  echo "ERROR: set image_dir at the top of this script to your CT image folder (currently: '$image_dir')" >&2
+# v1.1: the image folder is given on the command line, or the script asks for it.
+image_dir="${1:-}"
+if [ -z "$image_dir" ] && [ -t 0 ]; then
+  read -r -e -p "Path to your CT image folder (same folder used for ct_preprocess.sh): " image_dir
+fi
+image_dir="${image_dir/#\~/$HOME}"   # allow ~/...
+image_dir="${image_dir%/}"          # drop a trailing /
+if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
+  echo "ERROR: CT image folder not found: '$image_dir'" >&2
+  echo "Usage: bash $(basename "$0") /path/to/your/CT-images" >&2
   exit 1
 fi
+echo "Using image folder: $image_dir"
 #echo $image_dir
 
 #location of the restore input image files to be analyzed

@@ -23,19 +23,20 @@ If you use this work in your research please cite: "Knittel JJ, Hoskin JL, Hoyt 
 
 ## Usage
 
-The scripts should be run in the following order:
+Run the scripts in this order, giving your CT image folder each time (no editing of the scripts is needed):
 ```
-ct_preprocess.sh
-ct_segmentation.sh  (OR ct_segmentation_t24.sh)
-save_fslstats_to_ID_list.sh
+bash ct_preprocess.sh /path/to/your/CT-images
+bash ct_segmentation.sh /path/to/your/CT-images      # OR ct_segmentation_t24.sh
+bash save_fslstats_to_ID_list.sh /path/to/your/CT-images [output_folder] [output_name]
 ```
+If you leave out the folder, the script asks for it. The stats script's output folder defaults to the image folder and its file name to `ct_vsr_fslstats`.
 
 ## Setup
 
 1. Make sure you have a Bash shell. Mac OS and Linux have Bash pre-installed. Windows users can get Bash through the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install).
 2. Install [FSL](https://fsl.fmrib.ox.ac.uk/fsl/docs/#/install/index)
 3. Acquire Dianne Patterson's `iso.sh` script ([linked here](https://bitbucket.org/dpat/tools/raw/master/LIBRARY/iso.sh))
-4. Edit the paths at the top of each script: `image_dir` (all scripts), plus `output_txt_dir` and `output_txt_filename` in `save_fslstats_to_ID_list.sh`. A script stops with an error if `image_dir` does not exist. The segmentation scripts look for atlases in the `atlases/` folder next to them; edit `atlas_dir` only if you keep the atlases elsewhere.
+4. Nothing in the scripts needs editing: each takes the image folder as its first argument (or asks for it) and stops with a usage message if the folder does not exist. The segmentation scripts look for atlases in the `atlases/` folder next to them; edit `atlas_dir` only if you keep the atlases elsewhere.
 5. Create the following folders under `image_dir` and put your NIfTI files in `raw_input/`:
 ```
 image_dir/
@@ -60,8 +61,8 @@ image_dir/
 
 ## Versions
 
-- **v1.1 (2026-12-18):** documentation and usability fixes only; no processing step or threshold changed. Placeholders are now valid editable paths with an existence check (the old `#<<...>>` placeholders were not valid bash and two had typos); `atlas_dir` defaults to the repository `atlases/` folder in both segmentation scripts; this README now documents `raw_input/`, the `bwct` filename filter and the full folder layout. Each script header has a changelog.
-- **v1.0:** commit `83f9599`, the version used for Knittel et al., AJNR 2025 (cited above). The paper used FSL (BET, FAST, FLIRT) but does not report the FSL version, and it was not recorded; FSL 6.0.x is expected to give equivalent results but this has not been formally tested.
+- **v1.1 (2026-12-18):** documentation and usability fixes only; no processing step or threshold changed. The image folder is now a command-line argument (or the script asks for it), with an existence check, replacing the `#<<...>>` placeholders, which were not valid bash and two had typos; `atlas_dir` defaults to the repository `atlases/` folder in both segmentation scripts; this README now documents `raw_input/`, the `bwct` filename filter and the full folder layout. Each script header has a changelog.
+- **v1.0:** commit `83f9599`, the version used for Knittel et al., AJNR 2025 (cited above). The paper used FSL (BET, FAST, FLIRT) but does not report the FSL version. The study was processed on the lab computer that has FSL 6.0.7.2 and 6.0.7.3 installed, so FSL 6.0.7.x is the best record of the version used.
 - `atlases/sri24/suptent.nii` is an empty placeholder and is not used by the scripts (they use `atlases/suptent_ero.nii.gz`).
 
 ## License
