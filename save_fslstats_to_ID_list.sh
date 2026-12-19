@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# CHANGELOG
+# v1.1 (2026-12-18, Kevin King + C-L4U / Claude Code): no change to any processing step or threshold.
+#   - image_dir placeholder is now an explicit EDIT-ME path plus a check that the folder exists
+#     (the old '#<<...>>' placeholders were not valid bash: '<<' starts a here-document, so an
+#     unedited script failed with a syntax error; two also had typos).
+#   - v1.0 = commit 83f9599, the version used for Knittel et al. AJNR 2025;46:141-146.
+
 #This script runs fslstats for a select list of subject IDs read from a csv file:
 #This particular script is set to output the fslstats for the _restore_native, _suptent_ero1_csf_native,
 #and _bignlilvent_dilF11_ero11_s1_native_maxCLUSTERsize image files and save the output in a .txt file
@@ -11,13 +18,17 @@
 # 2. Update IDlist_dir and ID_list search criteria (ie. "*ID*.csv")
 # 3. Update output_txt_dir where output data .txt file will be saved
 # 4. Update output_txt_filename to be the desired filename of the output .txt file
-# 5. open terminal window, execute 'bash SNImagingLab_save_fslstats_to_IDlist.sh'
+# 5. open terminal window, execute 'bash save_fslstats_to_ID_list.sh'
 
 
 #define file structure
 ##########################################################################################################
 #parent directory where nifti images are stored
-image_dir=#<<unage_dir>>
+image_dir=/path/to/your/CT-images   # <<< EDIT ME: same folder used for steps 1-2
+if [ ! -d "$image_dir" ]; then
+  echo "ERROR: set image_dir at the top of this script to your CT image folder (currently: '$image_dir')" >&2
+  exit 1
+fi
 
 #location of the restore brain extraction image files
 restore_dir=$image_dir/restore
@@ -45,8 +56,8 @@ ID_list=$(basename $(find $IDlist_dir -iname  "*ID*.csv")); #modify to specify .
 ID_filename=$(basename $ID_list .csv)
 echo "Reading ID numbers from: $ID_list"
 
-output_txt_dir=#<<output_txt_dir>>
-output_txt_filename=#<<output_txt_filename>>
+output_txt_dir=/path/to/your/output-folder   # <<< EDIT ME: folder for the stats .txt
+output_txt_filename=ct_vsr_fslstats   # <<< EDIT ME: name for the output .txt file
 
 
 #while loop

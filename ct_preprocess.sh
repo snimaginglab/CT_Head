@@ -1,5 +1,13 @@
 #!/bin/bash
 
+# CHANGELOG
+# v1.1 (2026-12-18, Kevin King + C-L4U / Claude Code): no change to any processing step or threshold.
+#   - image_dir placeholder is now an explicit EDIT-ME path plus a check that the folder exists
+#     (the old '#<<...>>' placeholders were not valid bash: '<<' starts a here-document, so an
+#     unedited script failed with a syntax error; two also had typos).
+#   - TO USE notes name the actual script file.
+#   - v1.0 = commit 83f9599, the version used for Knittel et al. AJNR 2025;46:141-146.
+
 
 #This script applies initial preprocessing techniques to CT images:
 # 1. reorient to standard orientation
@@ -23,12 +31,18 @@
 
 #TO USE:
 # 1. update image_dir with appropriate file directory path
-# 2. open terminal window, execute 'bash SNImagingLab_STEP1_ct_preprocess.sh'
+# 2. open terminal window, execute 'bash ct_preprocess.sh'
+# INPUT: NIfTI files in $image_dir/raw_input whose names contain 'bwct' (4-digit ID + 'bwct', e.g. 1234bwct.nii.gz).
+#   The published study used 1.2-mm thin bone-kernel (high spatial frequency) CT. Other inputs need the find pattern changed.
 
 #define file structure
 ##########################################################################################################
 #parent directory where nifti images are stored
-image_dir=#<<image_dir>>
+image_dir=/path/to/your/CT-images   # <<< EDIT ME: parent folder that contains raw_input/
+if [ ! -d "$image_dir" ]; then
+  echo "ERROR: set image_dir at the top of this script to your CT image folder (currently: '$image_dir')" >&2
+  exit 1
+fi
 #echo $image_dir
 
 #location of the input image files to be analyzed
@@ -137,7 +151,7 @@ fslmaths  ${work_dir}/${fname_short}_noneck -s 1  ${smooth_dir}/${fname_short}_s
 #the -thr <n> option zeros anything below n
 #the -uthr <n> option zeros anything abouve n
 #################################################################################################################
-fslmaths  ${smooth_dir}/${fname_short}_smooth -kernel gauss 5 -thr 0 -uthr 120  ${work_dir}/${fname_short}_thr #why add "-kernel gauss 5" to this command?? Is it applied without a filter option??
+fslmaths  ${smooth_dir}/${fname_short}_smooth -kernel gauss 5 -thr 0 -uthr 120  ${work_dir}/${fname_short}_thr #NOTE (v1.1): "-kernel gauss 5" only sets a kernel for later filter operations; -thr/-uthr do not use it, so it has no effect here. Left unchanged to keep v1.0 outputs identical.
 
 #Step 6
 #skull strip, trial and error to find value for -f and -g.
