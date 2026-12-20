@@ -1,5 +1,15 @@
 #!/bin/bash
 
+# CHANGELOG
+# v1.1 (2026-12-18, Kevin King + C-L4U / Claude Code): no change to any processing step or threshold.
+#   - No editing needed: the image folder is the first command-line argument, or the script asks
+#     for it; it stops with a usage message if the folder does not exist.
+#     (the old '#<<...>>' placeholders were not valid bash: '<<' starts a here-document, so an
+#     unedited script failed with a syntax error; two also had typos).
+#   - atlas_dir now defaults to the atlases/ folder next to this script (was a hard-coded
+#     absolute path that differed between the two segmentation scripts).
+#   - v1.0 = commit 83f9599, the version used for Knittel et al. AJNR 2025;46:141-146.
+
 ##This script applies registration and masking techniques to brain extracted images from preprocessed Head CT.
 #The outputs include segmented csf and ventricles:
 # 1. register extracted and preprocessed _restore brain to the SRI24 standard brain atlas
@@ -42,15 +52,27 @@
 
 
 #TO USE:
-# 1. update image_dir with appropriate file directory path
-# 2. open terminal window, execute 'bash SNImagingLab_STEP2_ct_segmentation_t24.sh'
+# 1. open a terminal and run:  bash ct_segmentation_t24.sh /path/to/your/CT-images
+#    (or run it with no folder and type the folder when asked)
 
 
 
 #define file structure
 ##########################################################################################################
 #parent directory where nifti images are stored
-image_dir=#<<image_dir>>
+# v1.1: the image folder is given on the command line, or the script asks for it.
+image_dir="${1:-}"
+if [ -z "$image_dir" ] && [ -t 0 ]; then
+  read -r -e -p "Path to your CT image folder (same folder used for ct_preprocess.sh): " image_dir
+fi
+image_dir="${image_dir/#\~/$HOME}"   # allow ~/...
+image_dir="${image_dir%/}"          # drop a trailing /
+if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
+  echo "ERROR: CT image folder not found: '$image_dir'" >&2
+  echo "Usage: bash $(basename "$0") /path/to/your/CT-images" >&2
+  exit 1
+fi
+echo "Using image folder: $image_dir"
 #echo $image_dir
 
 #location of the restore input image files to be analyzed
@@ -78,14 +100,14 @@ stdorient_dir=$image_dir/stdorient_t24
 
 #define atlases for image alignment and ventricle masking
 ##########################################################################################################
-atlas_dir=/mnt/Data/atlases
+atlas_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/atlases"   # v1.1: repo atlases/ folder; edit if you keep atlases elsewhere
 #echo $atlas_dir
 
 ##standard SRI24 brain atlas adjusted for CT HU values
 sri_atlas=$atlas_dir/pbmap_HU.nii.gz
 
 ##standard SRI24 suptent compartment mask
-suptent_mask=$atlas_dir/sri24/suptent.nii
+suptent_mask=$atlas_dir/sri24/suptent.nii   # not used below; the pipeline uses suptent_ero_mask
 
 ##standard SRI24 suptent compartment mask slightly eroded by boxv kernel 1 x 1 x 1 to remove halo effect at edge of brain extraction
 suptent_ero_mask=$atlas_dir/suptent_ero.nii.gz

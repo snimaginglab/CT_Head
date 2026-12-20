@@ -1,5 +1,13 @@
 #!/bin/bash
 
+# CHANGELOG
+# v1.1 (2026-12-18, Kevin King + C-L4U / Claude Code): no change to any processing step or threshold.
+#   - No editing needed: the image folder is the first command-line argument, or the script asks
+#     for it; it stops with a usage message if the folder does not exist.
+#     (the old '#<<...>>' placeholders were not valid bash: '<<' starts a here-document, so an
+#     unedited script failed with a syntax error; two also had typos).
+#   - v1.0 = commit 83f9599, the version used for Knittel et al. AJNR 2025;46:141-146.
+
 #This script runs fslstats for a select list of subject IDs read from a csv file:
 #This particular script is set to output the fslstats for the _restore_native, _suptent_ero1_csf_native,
 #and _bignlilvent_dilF11_ero11_s1_native_maxCLUSTERsize image files and save the output in a .txt file
@@ -7,17 +15,27 @@
 #the following contents as the first 4 columns: {ID}, {Group}, {Gender}, {Age}
 
 #TO USE:
-# 1. Update image_dir
-# 2. Update IDlist_dir and ID_list search criteria (ie. "*ID*.csv")
-# 3. Update output_txt_dir where output data .txt file will be saved
-# 4. Update output_txt_filename to be the desired filename of the output .txt file
-# 5. open terminal window, execute 'bash SNImagingLab_save_fslstats_to_IDlist.sh'
+# 1. Put the ID list .csv in image_dir/ID_lists (or edit IDlist_dir and the "*ID*.csv" search below)
+# 2. Run:  bash save_fslstats_to_ID_list.sh /path/to/your/CT-images [output_folder] [output_name]
+#    Folders not given on the command line are asked for; output defaults to image_dir and 'ct_vsr_fslstats'.
 
 
 #define file structure
 ##########################################################################################################
 #parent directory where nifti images are stored
-image_dir=#<<unage_dir>>
+# v1.1: the image folder is given on the command line, or the script asks for it.
+image_dir="${1:-}"
+if [ -z "$image_dir" ] && [ -t 0 ]; then
+  read -r -e -p "Path to your CT image folder (same folder used for steps 1-2): " image_dir
+fi
+image_dir="${image_dir/#\~/$HOME}"   # allow ~/...
+image_dir="${image_dir%/}"          # drop a trailing /
+if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
+  echo "ERROR: CT image folder not found: '$image_dir'" >&2
+  echo "Usage: bash $(basename "$0") /path/to/your/CT-images" >&2
+  exit 1
+fi
+echo "Using image folder: $image_dir"
 
 #location of the restore brain extraction image files
 restore_dir=$image_dir/restore
@@ -45,8 +63,19 @@ ID_list=$(basename $(find $IDlist_dir -iname  "*ID*.csv")); #modify to specify .
 ID_filename=$(basename $ID_list .csv)
 echo "Reading ID numbers from: $ID_list"
 
-output_txt_dir=#<<output_txt_dir>>
-output_txt_filename=#<<output_txt_filename>>
+output_txt_dir="${2:-}"
+if [ -z "$output_txt_dir" ] && [ -t 0 ]; then
+  read -r -e -p "Folder for the output .txt [$image_dir]: " output_txt_dir
+fi
+output_txt_dir="${output_txt_dir:-$image_dir}"
+output_txt_dir="${output_txt_dir/#\~/$HOME}"
+output_txt_dir="${output_txt_dir%/}"
+mkdir -p "$output_txt_dir"
+output_txt_filename="${3:-}"
+if [ -z "$output_txt_filename" ] && [ -t 0 ]; then
+  read -r -e -p "Output file name [ct_vsr_fslstats]: " output_txt_filename
+fi
+output_txt_filename="${output_txt_filename:-ct_vsr_fslstats}"
 
 
 #while loop
